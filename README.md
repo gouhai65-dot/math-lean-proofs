@@ -1,6 +1,6 @@
 # 数学研究的 Lean 4 证明
 
-八个文件均可独立编译，只使用 Lean 自带的库。各文件的验证范围如下。
+所有证明只使用 Lean 自带的库。下表列出原有八个独立文件。周长 6、7 的下界另由文末列出的模块证明。
 
 | 文件 | 已形式化的结论 |
 | --- | --- |
@@ -28,7 +28,7 @@ lean BoundaryIdentity.lean
 lean Axes.lean
 ```
 
-周长 3、4、5 的任意长度公式和三棱柱反例均覆盖从标号定义到最小值的完整证明。周长 6 至 9 的文件证明上界。剩余三个文件分别验证对应研究中的特定引理或离散优化步骤。相关论文中的图到格化归、完整格点构造与圆数求和渐近式另有书面证明。八个文件均未使用证明占位符、自定义公理或 `native_decide`。
+周长 3、4、5 的任意长度公式和三棱柱反例均覆盖从标号定义到最小值的完整证明。`WiderCylinderWitnesses.lean` 证明周长 6 至 9 的上界。剩余三个文件分别验证对应研究中的特定引理或离散优化步骤。相关论文中的图到格化归、完整格点构造与圆数求和渐近式另有书面证明。八个文件均未使用证明占位符、自定义公理或 `native_decide`。
 
 ## 周长 3 的任意长度公式
 
@@ -46,7 +46,7 @@ lean Axes.lean
 
 ## 周长 6 至 9 的上界
 
-令 $U_m(n)$ 表示下表的构造权重。最后一列从长度 1 起顺序列出，之后按 $U_m(n+p)=U_m(n)+d$（$n\ge h$）延拓。文件中的四个 `attained` 定理各自量化任意长度，并给出长度、权重与顶点支配条件均符合要求的标号。证明通过检查每个重复列块的两侧邻接关系，把有限构造延拓到任意长度。周长 6 至 9 的全体合法标号下界仍待 Lean 核验。
+令 $U_m(n)$ 表示下表的构造权重。最后一列从长度 1 起顺序列出，之后按 $U_m(n+p)=U_m(n)+d$（$n\ge h$）延拓。文件中的四个 `attained` 定理各自量化任意长度，并给出长度、权重与顶点支配条件均符合要求的标号。证明通过检查每个重复列块的两侧邻接关系，把有限构造延拓到任意长度。周长 6、7 的全体合法标号下界已通过 Lean 核验，故这两行给出精确值。周长 8、9 在当前提交中仅有上界。
 
 | 周长 $m$ | 起点 $h$ | 周期 $p$ | 增量 $d$ | 初始构造权重 |
 | --- | --- | --- | --- | --- |
@@ -56,3 +56,22 @@ lean Axes.lean
 | 9 | 4 | 1 | 6 | 9, 15, 21, 28 |
 
 上述三个新增文件在同一 Lean 4.28.0-pre 环境中独立编译，均返回 `exit_code=0`，编译器报告 `hasErrors = false`。
+
+## 周长 6、7 的下界与精确值
+
+[FrontierBits.lean](FrontierBits.lean) 定义逐列扫描与预算位集，证明加入新列、吸收环内相邻顶点的防守、预算截断和周期延拓的可靠性。[周长 6 证书](Cylinder6Certificate.lean) 与[周长 7 证书](Cylinder7Certificate.lean) 用内核归约检查有限前缀和完整状态的周期等式。两份证书的周期起点和周期分别为 $(10,3)$ 和 $(11,2)$。
+
+[周长 6 下界](Cylinder6Lower.lean) 和[周长 7 下界](Cylinder7Lower.lean) 从任意合法列标号归纳得到可达状态，再由终端检查推出权重下界。`Cylinder6Lower.exactNumber` 和 `Cylinder7Lower.exactNumber` 使用上界模块相同的 `Col`、`LegalFrom`、`cost` 和 `value`，同时断言最小权重可达，且所有合法标号都满足下界。空列表对应长度零与权重零。
+
+本地使用原生 Lean 4.28.0（提交 `7e01a1bf5c70fc6167d49c345d3bf80596e9a79b`）编译。可在仓库根目录运行以下命令：
+
+```sh
+export LEAN_PATH=.
+for module in WiderCylinderWitnesses FrontierBits Cylinder6Certificate Cylinder7Certificate Cylinder6Lower Cylinder7Lower; do
+  lean -j1 -s 65536 -o "$module.olean" "$module.lean" || exit 1
+done
+printf '%s\n' 'import Cylinder6Lower' 'import Cylinder7Lower' \
+  '#print axioms Cylinder6Lower.exactNumber' '#print axioms Cylinder7Lower.exactNumber' | lean --stdin
+```
+
+两个精确值定理的 `#print axioms` 均只列出 `propext`、`Classical.choice` 和 `Quot.sound`。

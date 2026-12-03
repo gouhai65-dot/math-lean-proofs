@@ -1,6 +1,6 @@
 # 数学研究的 Lean 4 证明
 
-所有证明只使用 Lean 自带的库。下表列出原有八个独立文件。周长 6、7 的下界另由文末列出的模块证明。
+所有证明只使用 Lean 自带的库。下表列出原有八个独立文件。周长 6 至 9 的下界及复核方法见文末。
 
 | 文件 | 已形式化的结论 |
 | --- | --- |
@@ -44,9 +44,9 @@ lean Axes.lean
 
 `CylinderFour.exactNumber` 和 `CylinderFive.exactNumber` 对每个自然数长度同时证明下界和可达性。图按列编码，列内首尾相邻，路径两端分别检查。局部支配条件对 0、1、2、3 四种标号直接求值。两份证明均从每个顶点所需的外部防守推导相邻列之间的权重不等式，再用有限势函数和对剩余长度的归纳证明下界。周长 5、长度 2 的情形另行检查，排除了两列权重都是 4 的可能。上界由具体的列标号和可任意重复的列块给出。
 
-## 周长 6 至 9 的上界
+## 周长 6 至 9 的精确公式
 
-令 $U_m(n)$ 表示下表的构造权重。最后一列从长度 1 起顺序列出，之后按 $U_m(n+p)=U_m(n)+d$（$n\ge h$）延拓。文件中的四个 `attained` 定理各自量化任意长度，并给出长度、权重与顶点支配条件均符合要求的标号。证明通过检查每个重复列块的两侧邻接关系，把有限构造延拓到任意长度。周长 6、7 的全体合法标号下界已通过 Lean 核验，故这两行给出精确值。周长 8、9 在当前提交中仅有上界。
+令 $U_m(n)$ 表示下表的构造权重。最后一列从长度 1 起顺序列出，之后按 $U_m(n+p)=U_m(n)+d$（$n\ge h$）延拓。文件中的四个 `attained` 定理各自量化任意长度，并给出长度、权重与顶点支配条件均符合要求的标号。证明通过检查每个重复列块的两侧邻接关系，把有限构造延拓到任意长度。四个周长的全体合法标号下界也已通过 Lean 核验，因此每行的构造权重都等于双罗马支配数。
 
 | 周长 $m$ | 起点 $h$ | 周期 $p$ | 增量 $d$ | 初始构造权重 |
 | --- | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ lean Axes.lean
 | 8 | 12 | 10 | 54 | 8, 12, 18, 24, 29, 35, 40, 46, 51, 57, 62, 68, 73, 79, 84, 90, 95, 100, 106, 112, 117 |
 | 9 | 4 | 1 | 6 | 9, 15, 21, 28 |
 
-上述三个新增文件在同一 Lean 4.28.0-pre 环境中独立编译，均返回 `exit_code=0`，编译器报告 `hasErrors = false`。
+上界文件及周长 4、5 的独立证明曾在 Lean 4.28.0-pre 环境中编译，均返回 `exit_code=0`，编译器报告 `hasErrors = false`。
 
 ## 周长 6、7 的下界与精确值
 
@@ -75,3 +75,45 @@ printf '%s\n' 'import Cylinder6Lower' 'import Cylinder7Lower' \
 ```
 
 两个精确值定理的 `#print axioms` 均只列出 `propext`、`Classical.choice` 和 `Quot.sound`。
+
+## 周长 8、9 的下界与精确值
+
+`Cylinder8Lower.exactNumber` 和 `Cylinder9Lower.exactNumber` 对每个自然数长度同时证明两件事：存在权重恰好为 `value n` 的合法标号，且每个合法标号的权重都至少为 `value n`。标号可取 0、1、2、3，路径两端使用不提供防守的零列。长度为零时权重为零。周长 8 从长度 12 起，每增加十列最小权重增加 54。周长 9 在长度 1、2、3 时的最小权重分别为 9、15、21，从长度 4 起为 $6n+4$。这两个延拓公式也各有对应的 Lean 定理 `periodicTail` 与 `linearTail`。[周长 8 的定理](Cylinder8Lower.lean) · [周长 9 的定理](Cylinder9Lower.lean)
+
+每一行的状态记录该点尚欠的防守量，或该点能够提供的防守。检查器先按行加入一列，再处理环上的左右邻接关系。归纳证明将每个合法标号送到一个由位集表示的状态，并把该状态的预算与标号权重联系起来。端点检查给出下界，最后与同一标号模型中已经达到该权重的构造合并。[周长 8 的标号归纳](Cylinder8Bridge.lean) · [周长 9 的标号归纳](Cylinder9Bridge.lean)
+
+| 周长 | 行状态数 | 已检查的转移起始长度 | 核验相等的完整归一化状态 |
+| --- | ---: | --- | --- |
+| 8 | 390625 | 0 至 28 | 长度 19 和 29 |
+| 9 | 1953125 | 0 至 11 | 长度 11 和 12 |
+
+每个行状态对应 64 个预算位。Lean 内核逐块核验行掩码、状态转移、预算归一化和终端检查。生成候选自然数的程序只提供数据，每一块都有针对原始转移的内核等式证明。完整状态重合后，由递推及权重增量的周期性覆盖其余所有长度。[通用周期定理](FrontierBits.lean) · [分块等式的组合](FrontierLinks.lean) · [周长 8 证书](Cylinder8Certificate.lean) · [周长 9 证书](Cylinder9Certificate.lean)
+
+从仓库根目录可用原生 Lean 4.28.0 依次复核两个精确值定理。下面的脚本在第一次编译失败时退出。中间 `.olean` 文件需要数 GB 的磁盘空间。
+
+```sh
+set -eu
+export LEAN_PATH=.
+build() { lean -j1 -s 65536 -o "$1.olean" "$1.lean"; }
+for m in WiderCylinderWitnesses FrontierBits FrontierLinks FrontierCheckpoint FrontierFastData; do
+  build "$m"
+done
+for w in 8 9; do
+  build "Cylinder${w}Masks"
+  build "Cylinder${w}Bridge"
+  case "$w" in
+    8) offsets="0 4 8 12 16 20 24 28" ;;
+    9) offsets="0 4 8" ;;
+  esac
+  for n in $offsets; do build "Cylinder${w}Phase${n}"; done
+  build "Cylinder${w}Certificate"
+  build "Cylinder${w}Lower"
+done
+for w in 6 7; do
+  build "Cylinder${w}Certificate"
+  build "Cylinder${w}Lower"
+done
+lean VerifyWider.lean
+```
+
+本次验证使用原生 Lean 4.28.0（提交 `7e01a1bf5c70fc6167d49c345d3bf80596e9a79b`）。最后一步打印四个精确值定理的公理清单，分别核对四套顶点判定对全部 $4^5$ 个局部标号的取值，并检查上表的初始权重。四个定理均只依赖 `propext`、`Classical.choice` 和 `Quot.sound`。[复核文件](VerifyWider.lean)
